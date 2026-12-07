@@ -2,6 +2,8 @@
 
 Libreta digital de fiado y abonos en quincena con **CoDi® Push y QR** vía **pey** a **$0.00 de comisión** para negocios de barrio en México.
 
+*Demo en vivo: https://quincenaya.onrender.com · Video (máx. 3 min): https://youtu.be/yDz8IQB0sEc*
+
 > **Por qué nace:** En millones de carnicerías, papelerías y estéticas de México se anota en libreta de papel hasta la quincena. QuincenaYa digitaliza esa libreta, permite cobrar saldo total o abonos del 50% en 1 clic vía CoDi® y actualiza cada cuenta automáticamente.
 
 ---
