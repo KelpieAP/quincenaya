@@ -497,8 +497,7 @@ export default function App() {
             </button>
             <p>
               Proyecto desarrollado para el <strong>Hackatón México 2026</strong> · Creado por{' '}
-              <strong className="text-stone-800">Kelpie Alcalá</strong> con asistencia de{' '}
-              <strong className="text-stone-800">Antigravity</strong>.
+              <strong className="text-stone-800">Kelpie Alcalá</strong>.
             </p>
             <button
               type="button"
@@ -1086,7 +1085,7 @@ export default function App() {
           <div className="space-y-1">
             <p className="font-medium text-stone-800">
               Proyecto desarrollado para el <strong>Hackatón México 2026</strong> · Creado por{' '}
-              <strong>Kelpie Alcalá</strong> con asistencia de <strong>Antigravity</strong>.
+              <strong>Kelpie Alcalá</strong>.
             </p>
             <p className="text-[11px]">
               <strong>QuincenaYa</strong> integra pagos CoDi® mediante el API de pey. No es un
