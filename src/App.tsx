@@ -4,6 +4,7 @@ import {
   ExternalLink,
   Loader2,
   Plus,
+  Printer,
   QrCode,
   ShieldCheck,
   Smartphone,
@@ -20,6 +21,7 @@ import { ProjectStorySection } from './components/ProjectStorySection';
 import { LiveEngineShowcase } from './components/LiveEngineShowcase';
 import { CompactMenu } from './components/CompactMenu';
 import { RevealSection } from './components/RevealSection';
+import { ReceiptModal } from './components/ReceiptModal';
 
 interface ShopSummary {
   id: string;
@@ -68,6 +70,7 @@ export default function App() {
   const [addingCust, setAddingCust] = useState(false);
 
   const [legalModal, setLegalModal] = useState<'privacy' | 'howto' | 'code' | null>(null);
+  const [showReceiptModal, setShowReceiptModal] = useState(false);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const showToast = (type: 'ok' | 'err', text: string) => {
@@ -368,6 +371,31 @@ export default function App() {
           </div>
         </div>
         {legalModal && <LegalModal mode={legalModal} githubRepoUrl={config?.githubRepoUrl} onClose={() => setLegalModal(null)} />}
+
+      {showReceiptModal && shop && activeCustomer && (
+        <ReceiptModal
+          onClose={() => setShowReceiptModal(false)}
+          accentColor="#15803D"
+          badgeText="ABONO CODI® LIQUIDADO · $0.00 COMISIÓN"
+          title={shop.name}
+          subtitle={`${shop.city} · ${shop.paydayLabel}`}
+          folio={activeCustomer.numRef || activeCustomer.id}
+          rows={[
+            { label: 'Cliente', value: activeCustomer.fullName, bold: true },
+            { label: 'Corte', value: activeCustomer.dueLabel },
+            { label: 'Saldo restante', value: `$${activeCustomer.balanceMxn.toFixed(2)} MXN` },
+            { label: 'Comisión bancaria', value: '$0.00 MXN' },
+          ]}
+          items={activeCustomer.entries.map((e) => ({
+            label: e.description,
+            amount: e.kind === 'payment' ? `-$${e.amountMxn.toFixed(2)}` : `$${e.amountMxn.toFixed(2)}`,
+          }))}
+          totalLabel="Saldo en libreta"
+          totalValue={`$${activeCustomer.balanceMxn.toFixed(2)} MXN`}
+          qrDataUrl={activeCustomer.receiptQrDataUrl}
+          qrCaption="Comprobante QR de cuenta al corriente"
+        />
+      )}
       </div>
     );
   }
@@ -613,14 +641,23 @@ export default function App() {
                         <div className="mt-4 space-y-3 rounded-xl border border-[#15803D] bg-green-50 p-4 text-center">
                           <CheckCircle2 className="mx-auto h-7 w-7 text-[#15803D]" />
                           <p className="font-bold text-[#15803D]">¡Saldo liquidado en $0.00!</p>
-                          <button
-                            type="button"
-                            onClick={() => void handleTestIdempotency()}
-                            disabled={testingIdemp}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#15803D] bg-white px-3 py-1 text-[11px] font-semibold text-[#15803D]"
-                          >
-                            <ShieldCheck className="h-3.5 w-3.5" /> Idempotencia ({activeCustomer.idempotencyBlocked})
-                          </button>
+                          <div className="flex flex-wrap justify-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setShowReceiptModal(true)}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#15803D] px-3.5 py-1.5 text-[11px] font-bold text-white"
+                            >
+                              <Printer className="h-3.5 w-3.5" /> Ver recibo
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleTestIdempotency()}
+                              disabled={testingIdemp}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#15803D] bg-white px-3 py-1.5 text-[11px] font-semibold text-[#15803D]"
+                            >
+                              <ShieldCheck className="h-3.5 w-3.5" /> Idempotencia ({activeCustomer.idempotencyBlocked})
+                            </button>
+                          </div>
                         </div>
                       ) : activeCustomer.status === 'requested' ? (
                         <div className="mt-4 space-y-3 rounded-xl border border-[#D9C48C] bg-[#FFFBF0] p-4 text-center">
@@ -770,6 +807,31 @@ export default function App() {
       )}
 
       {legalModal && <LegalModal mode={legalModal} githubRepoUrl={config?.githubRepoUrl} onClose={() => setLegalModal(null)} />}
+
+      {showReceiptModal && shop && activeCustomer && (
+        <ReceiptModal
+          onClose={() => setShowReceiptModal(false)}
+          accentColor="#15803D"
+          badgeText="ABONO CODI® LIQUIDADO · $0.00 COMISIÓN"
+          title={shop.name}
+          subtitle={`${shop.city} · ${shop.paydayLabel}`}
+          folio={activeCustomer.numRef || activeCustomer.id}
+          rows={[
+            { label: 'Cliente', value: activeCustomer.fullName, bold: true },
+            { label: 'Corte', value: activeCustomer.dueLabel },
+            { label: 'Saldo restante', value: `$${activeCustomer.balanceMxn.toFixed(2)} MXN` },
+            { label: 'Comisión bancaria', value: '$0.00 MXN' },
+          ]}
+          items={activeCustomer.entries.map((e) => ({
+            label: e.description,
+            amount: e.kind === 'payment' ? `-$${e.amountMxn.toFixed(2)}` : `$${e.amountMxn.toFixed(2)}`,
+          }))}
+          totalLabel="Saldo en libreta"
+          totalValue={`$${activeCustomer.balanceMxn.toFixed(2)} MXN`}
+          qrDataUrl={activeCustomer.receiptQrDataUrl}
+          qrCaption="Comprobante QR de cuenta al corriente"
+        />
+      )}
     </div>
   );
 }
