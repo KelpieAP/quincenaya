@@ -85,7 +85,7 @@ const SHOPS_SEED: ShopSeed[] = [
     name: 'Carnicería Don Pepe',
     category: 'Carnicería de barrio',
     city: 'Narvarte, CDMX',
-    paydayLabel: 'Quincena 15 de diciembre',
+    paydayLabel: 'Quincena en curso',
     customers: [
       {
         fullName: 'Rosaura Méndez',
@@ -162,7 +162,7 @@ const SHOPS_SEED: ShopSeed[] = [
     name: 'Estética Bella Studio',
     category: 'Estética y salón',
     city: 'Cumbres, MTY',
-    paydayLabel: 'Quincena 15 de diciembre',
+    paydayLabel: 'Quincena en curso',
     customers: [
       {
         fullName: 'Fernanda Garza',

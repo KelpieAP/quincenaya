@@ -18,7 +18,6 @@ import type {
 } from '../shared/types';
 import { LegalModal } from './components/LegalModals';
 import { ProjectStorySection } from './components/ProjectStorySection';
-import { LiveEngineShowcase } from './components/LiveEngineShowcase';
 import { CompactMenu } from './components/CompactMenu';
 import { RevealSection } from './components/RevealSection';
 import { ReceiptModal } from './components/ReceiptModal';
@@ -328,7 +327,7 @@ export default function App() {
     return (
       <div className="notebook-paper min-h-screen px-4 py-6 text-[#292018]">
         {toast && (
-          <div className="fixed top-4 right-4 z-50 rounded-xl border-2 border-[#292018] bg-white px-4 py-3 text-xs font-semibold shadow-lg">
+          <div className="fixed bottom-5 right-5 z-[80] pointer-events-auto rounded-xl border-2 border-[#292018] bg-white px-4 py-3 text-xs font-semibold shadow-lg">
             {toast.text}
           </div>
         )}
@@ -382,7 +381,7 @@ export default function App() {
           folio={activeCustomer.numRef || activeCustomer.id}
           rows={[
             { label: 'Cliente', value: activeCustomer.fullName, bold: true },
-            { label: 'Corte', value: activeCustomer.dueLabel },
+            { label: 'Corte', value: activeCustomer.dueLabel === 'Quincena 15 de diciembre' ? 'Quincena en curso' : activeCustomer.dueLabel },
             { label: 'Saldo restante', value: `$${activeCustomer.balanceMxn.toFixed(2)} MXN` },
             { label: 'Comisión bancaria', value: '$0.00 MXN' },
           ]}
@@ -392,6 +391,11 @@ export default function App() {
           }))}
           totalLabel="Saldo en libreta"
           totalValue={`$${activeCustomer.balanceMxn.toFixed(2)} MXN`}
+          demoNote={
+            isDemoPesoMode
+              ? 'Modo Demo Jurado: cobro real enviado a Banxico CoDi® por $0.01 MXN'
+              : undefined
+          }
           qrDataUrl={activeCustomer.receiptQrDataUrl}
           qrCaption="Comprobante QR de cuenta al corriente"
         />
@@ -413,7 +417,7 @@ export default function App() {
       <div className="pointer-events-none fixed top-0 bottom-0 left-6 hidden w-0.5 bg-[#FCA5A5] md:block" />
 
       {toast && (
-        <div className="fixed top-4 right-4 z-50 max-w-sm rounded-xl border-2 border-[#292018] bg-white px-4 py-3 text-xs font-semibold shadow-lg">
+        <div className="fixed bottom-5 right-5 z-[80] pointer-events-auto max-w-sm rounded-xl border-2 border-[#292018] bg-white px-4 py-3 text-xs font-semibold shadow-lg">
           <div className="flex items-center gap-2">
             <span className={`h-2 w-2 rounded-full ${toast.type === 'ok' ? 'bg-green-600' : 'bg-orange-600'}`} />
             <span>{toast.text}</span>
@@ -629,6 +633,7 @@ export default function App() {
                         />
                         <button
                           type="button"
+                          aria-label="Agregar cargo a la libreta"
                           disabled={addingEntry || !newDesc.trim() || Number(newAmt) <= 0}
                           onClick={() => void handleAddEntry()}
                           className="cursor-pointer rounded-lg bg-[#292018] px-3 py-2 text-xs font-bold text-white disabled:opacity-40"
@@ -661,6 +666,15 @@ export default function App() {
                         </div>
                       ) : activeCustomer.status === 'requested' ? (
                         <div className="mt-4 space-y-3 rounded-xl border border-[#D9C48C] bg-[#FFFBF0] p-4 text-center">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-bold text-[#292018]">{activeCustomer.fullName}</span>
+                            <span className="rounded-full bg-amber-100 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-900">
+                              Abono ${activeChargeDisplay.toFixed(2)} MXN{isDemoPesoMode ? ' · Demo $0.01' : ''}
+                            </span>
+                          </div>
+                          {activeCustomer.numRef && (
+                            <p className="font-mono text-[10px] text-[#786552]">Ref {activeCustomer.numRef}</p>
+                          )}
                           {activeCustomer.lastMethod === 'qr' && activeCustomer.peyQrDataUrl ? (
                             <img src={activeCustomer.peyQrDataUrl} alt="QR CoDi" className="mx-auto h-40 w-40 rounded-xl border border-[#292018] bg-white p-1" />
                           ) : (
@@ -725,27 +739,34 @@ export default function App() {
               <RevealSection delayMs={50}>
                 <div id="recordatorio-wa" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-[#15803D] bg-[#ECFDF5] px-6 py-4">
                   <div className="text-sm">
-                    <strong className="text-[#15803D]">Recordatorio listo para WhatsApp:</strong>{' '}
-                    &ldquo;Hola {activeCustomer.fullName}, tu saldo en {shop.name} es de $
-                    {activeCustomer.balanceMxn.toFixed(2)}. Puedes abonar aquí con CoDi® sin comisión.&rdquo;
+                    {activeCustomer.balanceMxn <= 0 ? (
+                      <>
+                        <strong className="text-[#15803D]">Comprobante listo para WhatsApp:</strong>{' '}
+                        &ldquo;Hola {activeCustomer.fullName}, gracias por tu pago en {shop.name}. Tu cuenta está al corriente ($0.00 pendiente).&rdquo;
+                      </>
+                    ) : (
+                      <>
+                        <strong className="text-[#15803D]">Recordatorio listo para WhatsApp:</strong>{' '}
+                        &ldquo;Hola {activeCustomer.fullName}, tu saldo en {shop.name} es de $
+                        {activeCustomer.balanceMxn.toFixed(2)}. Puedes abonar aquí con CoDi® sin comisión.&rdquo;
+                      </>
+                    )}
                   </div>
                   <a
                     href={`https://wa.me/?text=${encodeURIComponent(
-                      `Hola ${activeCustomer.fullName}, tu saldo en ${shop.name} es de $${activeCustomer.balanceMxn.toFixed(2)} MXN. Abona con CoDi® ($0 comisión) aquí: ${window.location.origin}/?negocio=${encodeURIComponent(shop.id)}&cliente=${encodeURIComponent(activeCustomer.id)}&vista=cliente`
+                      activeCustomer.balanceMxn <= 0
+                        ? `Hola ${activeCustomer.fullName}, gracias por tu pago en ${shop.name}. Tu cuenta está al corriente ($0.00 pendiente). Ver comprobante: ${window.location.origin}/?negocio=${encodeURIComponent(shop.id)}&cliente=${encodeURIComponent(activeCustomer.id)}&vista=cliente`
+                        : `Hola ${activeCustomer.fullName}, tu saldo en ${shop.name} es de $${activeCustomer.balanceMxn.toFixed(2)} MXN. Abona con CoDi® ($0 comisión) aquí: ${window.location.origin}/?negocio=${encodeURIComponent(shop.id)}&cliente=${encodeURIComponent(activeCustomer.id)}&vista=cliente`
                     )}`}
                     target="_blank"
                     rel="noreferrer"
                     className="shrink-0 rounded-xl bg-[#15803D] px-5 py-2.5 text-xs font-bold text-white hover:bg-green-800"
                   >
-                    Enviar enlace →
+                    {activeCustomer.balanceMxn <= 0 ? 'Enviar comprobante por WhatsApp →' : 'Enviar enlace →'}
                   </a>
                 </div>
               </RevealSection>
             )}
-
-            <RevealSection delayMs={80}>
-              <LiveEngineShowcase />
-            </RevealSection>
 
             <RevealSection delayMs={120}>
               <ProjectStorySection
@@ -818,7 +839,7 @@ export default function App() {
           folio={activeCustomer.numRef || activeCustomer.id}
           rows={[
             { label: 'Cliente', value: activeCustomer.fullName, bold: true },
-            { label: 'Corte', value: activeCustomer.dueLabel },
+            { label: 'Corte', value: activeCustomer.dueLabel === 'Quincena 15 de diciembre' ? 'Quincena en curso' : activeCustomer.dueLabel },
             { label: 'Saldo restante', value: `$${activeCustomer.balanceMxn.toFixed(2)} MXN` },
             { label: 'Comisión bancaria', value: '$0.00 MXN' },
           ]}
@@ -828,6 +849,11 @@ export default function App() {
           }))}
           totalLabel="Saldo en libreta"
           totalValue={`$${activeCustomer.balanceMxn.toFixed(2)} MXN`}
+          demoNote={
+            isDemoPesoMode
+              ? 'Modo Demo Jurado: cobro real enviado a Banxico CoDi® por $0.01 MXN'
+              : undefined
+          }
           qrDataUrl={activeCustomer.receiptQrDataUrl}
           qrCaption="Comprobante QR de cuenta al corriente"
         />

@@ -8,7 +8,7 @@ interface LegalModalProps {
 
 export function LegalModal({ mode, githubRepoUrl, onClose }: LegalModalProps) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/45 p-4 backdrop-blur-xs">
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-stone-950/45 p-4 backdrop-blur-xs">
       <div className="relative max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-orange-200 bg-white p-6 shadow-2xl">
         <button
           type="button"
@@ -38,6 +38,9 @@ export function LegalModal({ mode, githubRepoUrl, onClose }: LegalModalProps) {
             <p>
               Los negocios, clientes y consumos precargados son ficticios para demostración en el
               Hackatón México 2026.
+            </p>
+            <p>
+              <strong>Sin custodia de fondos:</strong> los cobros se liquidan directamente de cuenta a cuenta vía <strong>Banxico CoDi® / SPEI</strong> mediante la API de <strong>pey</strong> ($0.00 comisión bancaria), conforme a los lineamientos de interoperabilidad CoDi® y cumplimiento LFPDPPP.
             </p>
           </div>
         ) : mode === 'code' ? (
@@ -121,6 +124,15 @@ export function LegalModal({ mode, githubRepoUrl, onClose }: LegalModalProps) {
             </div>
           </div>
         )}
+        <div className="mt-5 flex justify-end border-t border-black/10 pt-4">
+          <button
+            type="button"
+            onClick={onClose}
+            className="cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Cerrar
+          </button>
+        </div>
       </div>
     </div>
   );
