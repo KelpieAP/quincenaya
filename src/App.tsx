@@ -1,18 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
-  BookMarked,
   CheckCircle2,
-  Code2,
   ExternalLink,
-  HelpCircle,
   Loader2,
   Plus,
   QrCode,
-  RotateCcw,
-  Send,
   ShieldCheck,
   Smartphone,
-  UserPlus,
   X,
 } from 'lucide-react';
 import type {
@@ -24,6 +18,8 @@ import type {
 import { LegalModal } from './components/LegalModals';
 import { ProjectStorySection } from './components/ProjectStorySection';
 import { LiveEngineShowcase } from './components/LiveEngineShowcase';
+import { CompactMenu } from './components/CompactMenu';
+import { RevealSection } from './components/RevealSection';
 
 interface ShopSummary {
   id: string;
@@ -54,18 +50,15 @@ export default function App() {
   const [peyMethod, setPeyMethod] = useState<PeyMethod>('qr');
   const [phoneInput, setPhoneInput] = useState('');
   const [charging, setCharging] = useState(false);
-  const [batchCharging, setBatchCharging] = useState(false);
   const [pushError, setPushError] = useState<string | null>(null);
   const [confirmingDemo, setConfirmingDemo] = useState(false);
   const [testingIdemp, setTestingIdemp] = useState(false);
   const [resetting, setResetting] = useState(false);
 
-  // Add fiado entry inline
   const [newDesc, setNewDesc] = useState('');
   const [newAmt, setNewAmt] = useState('');
   const [addingEntry, setAddingEntry] = useState(false);
 
-  // Add customer modal
   const [showAddCustomer, setShowAddCustomer] = useState(false);
   const [custName, setCustName] = useState('');
   const [custPhone, setCustPhone] = useState('');
@@ -120,10 +113,7 @@ export default function App() {
         shop: ShopLedgerDashboard;
       };
       setShop(data.shop);
-      showToast(
-        'ok',
-        `Abono CoDi conciliado: ${data.customer.fullName} · Saldo $${data.customer.balanceMxn.toFixed(2)}`
-      );
+      showToast('ok', `Abono CoDi conciliado: ${data.customer.fullName} · Saldo $${data.customer.balanceMxn.toFixed(2)}`);
     });
     es.addEventListener('idempotency_blocked', (ev) => {
       const data = JSON.parse((ev as MessageEvent).data) as { shop: ShopLedgerDashboard };
@@ -146,26 +136,19 @@ export default function App() {
     }
   }, [activeCustomer?.id]);
 
-  // Production status poll fallback
   useEffect(() => {
-    if (
-      !activeCustomer ||
-      activeCustomer.status !== 'requested' ||
-      config?.peyMode !== 'production'
-    ) {
+    if (!activeCustomer || activeCustomer.status !== 'requested' || config?.peyMode !== 'production') {
       return;
     }
 
     const timer = setInterval(async () => {
       try {
-        const res = await fetch(`/api/customers/${activeCustomer.id}/check-status`, {
-          method: 'POST',
-        });
+        const res = await fetch(`/api/customers/${activeCustomer.id}/check-status`, { method: 'POST' });
         if (!res.ok) return;
         const data = (await res.json()) as { paid?: boolean; shop?: ShopLedgerDashboard };
         if (data.paid && data.shop) setShop(data.shop);
       } catch {
-        // ignore transient poll errors
+        // ignore
       }
     }, 4000);
 
@@ -218,29 +201,21 @@ export default function App() {
 
   const handleBatchCharge = async () => {
     if (!shop) return;
-    setBatchCharging(true);
     try {
       const res = await fetch(`/api/shops/${shop.id}/charge-all`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ isDemoPesoMode }),
       });
-      const data = (await res.json()) as {
-        sentCount: number;
-        errors: string[];
-        shop: ShopLedgerDashboard;
-      };
+      const data = (await res.json()) as { sentCount: number; errors: string[]; shop: ShopLedgerDashboard };
       if (data.shop) setShop(data.shop);
       if (data.errors?.length && data.sentCount === 0) {
-        showToast(
-          'err',
-          'Los teléfonos precargados son ficticios. Usa "+ Nuevo cliente" con tu número o genera un QR.'
-        );
+        showToast('err', 'Los teléfonos precargados son ficticios. Usa "+ Nuevo cliente" o genera un QR.');
       } else {
         showToast('ok', `Cobros de quincena enviados: ${data.sentCount}`);
       }
-    } finally {
-      setBatchCharging(false);
+    } catch {
+      // ignore
     }
   };
 
@@ -248,9 +223,7 @@ export default function App() {
     if (!activeCustomer) return;
     setConfirmingDemo(true);
     try {
-      const res = await fetch(`/api/customers/${activeCustomer.id}/demo-confirm`, {
-        method: 'POST',
-      });
+      const res = await fetch(`/api/customers/${activeCustomer.id}/demo-confirm`, { method: 'POST' });
       const data = (await res.json()) as { shop?: ShopLedgerDashboard; error?: string };
       if (!res.ok) throw new Error(data.error || 'Error confirmando abono');
       if (data.shop) setShop(data.shop);
@@ -298,11 +271,7 @@ export default function App() {
           initialAmountMxn: Number(custAmt) || 250,
         }),
       });
-      const data = (await res.json()) as {
-        customer?: TabCustomer;
-        shop?: ShopLedgerDashboard;
-        error?: string;
-      };
+      const data = (await res.json()) as { customer?: TabCustomer; shop?: ShopLedgerDashboard; error?: string };
       if (!res.ok || !data.customer) throw new Error(data.error || 'Error agregando cliente');
       if (data.shop) setShop(data.shop);
       setSelectedCustomerId(data.customer.id);
@@ -345,7 +314,6 @@ export default function App() {
     }
   };
 
-  // --- STANDALONE CUSTOMER VIEW (?vista=cliente) ---
   if (standaloneCustomerId && shop && activeCustomer) {
     const isSettled = activeCustomer.balanceMxn <= 0;
     const creditMxn =
@@ -355,167 +323,51 @@ export default function App() {
     const chargeDisplay = isDemoPesoMode ? 0.01 : creditMxn;
 
     return (
-      <div className="min-h-screen bg-[#FFFBF5] px-4 py-6 text-[#1C1917]">
+      <div className="notebook-paper min-h-screen px-4 py-6 text-[#292018]">
         {toast && (
-          <div className="fixed top-4 right-4 z-50 rounded-2xl border border-orange-200 bg-white px-4 py-3 text-xs font-semibold shadow-lg">
+          <div className="fixed top-4 right-4 z-50 rounded-xl border-2 border-[#292018] bg-white px-4 py-3 text-xs font-semibold shadow-lg">
             {toast.text}
           </div>
         )}
         <div className="mx-auto max-w-md space-y-5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#C2410C] text-white">
-                <BookMarked className="h-4 w-4" />
-              </div>
-              <span className="font-display text-lg font-bold">QuincenaYa</span>
-            </div>
-            <span className="rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-[11px] font-bold text-[#C2410C]">
-              {isDemoPesoMode ? 'Demo $0.01 MXN' : shop.name}
-            </span>
-          </div>
-
-          <div className="overflow-hidden rounded-3xl border border-orange-200 bg-white p-6 shadow-xl">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#C2410C]">
+          <div className="fiado-card rounded-2xl border-2 border-[#292018] bg-white p-6">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#EA580C]">
               {shop.name} · {activeCustomer.dueLabel}
             </p>
-            <h1 className="mt-0.5 font-display text-2xl font-bold text-stone-900">
-              {activeCustomer.fullName}
-            </h1>
-
-            <div className="mt-4 rounded-2xl border border-orange-100 bg-[#FFFBF5] p-4">
-              <div className="flex items-baseline justify-between">
-                <span className="text-xs text-stone-600">Saldo pendiente en libreta</span>
-                <span
-                  className={`font-display text-3xl font-bold ${
-                    isSettled ? 'text-green-700' : 'text-[#C2410C]'
-                  }`}
-                >
-                  ${activeCustomer.balanceMxn.toFixed(2)}
-                </span>
-              </div>
+            <h1 className="font-editorial mt-1 text-3xl font-bold">{activeCustomer.fullName}</h1>
+            <div className="mt-4 flex items-baseline justify-between rounded-xl border border-[#E8D9B5] bg-[#FFFBF0] p-4">
+              <span className="text-xs text-[#786552]">Saldo pendiente</span>
+              <span className={`text-3xl font-extrabold ${isSettled ? 'text-[#15803D]' : 'text-[#EA580C]'}`}>
+                ${activeCustomer.balanceMxn.toFixed(2)}
+              </span>
             </div>
-
-            <div className="mt-4 space-y-1.5 text-xs">
-              <p className="font-bold text-stone-700">Movimientos:</p>
-              {activeCustomer.entries.map((e) => (
-                <div key={e.id} className="flex justify-between rounded-xl bg-stone-50 px-3 py-2">
-                  <span className={e.kind === 'payment' ? 'font-semibold text-green-700' : 'text-stone-700'}>
-                    {e.description}
-                  </span>
-                  <span className={`font-mono font-bold ${e.kind === 'payment' ? 'text-green-700' : 'text-stone-900'}`}>
-                    {e.kind === 'payment' ? `-$${e.amountMxn.toFixed(2)}` : `$${e.amountMxn.toFixed(2)}`}
-                  </span>
-                </div>
-              ))}
-            </div>
-
             {isSettled ? (
-              <div className="mt-5 rounded-2xl bg-green-700 p-5 text-center text-white">
-                <CheckCircle2 className="mx-auto h-8 w-8 text-green-200" />
-                <p className="mt-2 font-display text-xl font-bold">¡Cuenta al corriente!</p>
-                {activeCustomer.receiptQrDataUrl && (
-                  <img
-                    src={activeCustomer.receiptQrDataUrl}
-                    alt="Comprobante QR"
-                    className="mx-auto mt-3 h-32 w-32 rounded-xl bg-white p-1.5"
-                  />
-                )}
+              <div className="mt-5 rounded-xl bg-[#15803D] p-5 text-center text-white">
+                <CheckCircle2 className="mx-auto h-8 w-8" />
+                <p className="mt-2 text-lg font-bold">¡Cuenta al corriente!</p>
               </div>
             ) : activeCustomer.status === 'requested' ? (
-              <div className="mt-5 space-y-3 rounded-2xl border border-orange-200 bg-orange-50/70 p-4 text-center">
-                {activeCustomer.lastMethod === 'qr' && activeCustomer.peyQrDataUrl ? (
-                  <img
-                    src={activeCustomer.peyQrDataUrl}
-                    alt="QR CoDi"
-                    className="mx-auto h-44 w-44 rounded-xl border border-orange-200 bg-white p-1.5"
-                  />
-                ) : (
-                  <Loader2 className="mx-auto h-7 w-7 animate-spin text-[#C2410C]" />
-                )}
-                <button
-                  type="button"
-                  disabled={confirmingDemo}
-                  onClick={() => void handleDemoConfirm()}
-                  className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-green-700 bg-green-50 py-3 text-xs font-bold text-green-900"
-                >
-                  <ShieldCheck className="h-4 w-4" />
+              <div className="mt-5 space-y-3 rounded-xl border border-[#E8D9B5] bg-[#FFFBF0] p-4 text-center">
+                {activeCustomer.peyQrDataUrl && <img src={activeCustomer.peyQrDataUrl} alt="QR CoDi" className="mx-auto h-44 w-44 rounded-xl bg-white p-1.5" />}
+                <button type="button" disabled={confirmingDemo} onClick={() => void handleDemoConfirm()} className="w-full cursor-pointer rounded-xl border border-[#15803D] bg-green-50 py-2.5 text-xs font-bold text-[#15803D]">
                   Simular abono (vista rápida)
                 </button>
               </div>
             ) : (
-              <div className="mt-5 space-y-3">
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPaymentType('full')}
-                    className={`cursor-pointer rounded-xl border py-2 text-xs font-bold ${
-                      paymentType === 'full'
-                        ? 'border-[#C2410C] bg-orange-50 text-[#C2410C]'
-                        : 'border-stone-200 text-stone-600'
-                    }`}
-                  >
-                    Liquidar (${activeCustomer.balanceMxn.toFixed(0)})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPaymentType('half')}
-                    className={`cursor-pointer rounded-xl border py-2 text-xs font-bold ${
-                      paymentType === 'half'
-                        ? 'border-[#C2410C] bg-orange-50 text-[#C2410C]'
-                        : 'border-stone-200 text-stone-600'
-                    }`}
-                  >
-                    Abonar 50%
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={charging}
-                  onClick={() => void handleChargeCustomer('qr')}
-                  className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#C2410C] py-3.5 text-sm font-bold text-white hover:bg-[#9A3412]"
-                >
-                  <QrCode className="h-4 w-4" />
-                  Pagar ${chargeDisplay.toFixed(2)} con QR CoDi
-                </button>
-              </div>
+              <button type="button" disabled={charging} onClick={() => void handleChargeCustomer('qr')} className="mt-5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#EA580C] py-3.5 text-sm font-bold text-white">
+                <QrCode className="h-4 w-4" /> Pagar ${chargeDisplay.toFixed(2)} con QR CoDi
+              </button>
             )}
           </div>
-
-          <div className="space-y-2 text-center text-[11px] text-stone-500">
-            <button
-              type="button"
-              onClick={() => {
-                setStandaloneCustomerId(null);
-                const url = new URL(window.location.href);
-                url.searchParams.delete('vista');
-                url.searchParams.delete('cliente');
-                window.history.replaceState({}, '', url.toString());
-              }}
-              className="cursor-pointer font-semibold text-[#C2410C] underline"
-            >
+          <div className="space-y-2 text-center text-[11px] text-[#786552]">
+            <button type="button" onClick={() => { setStandaloneCustomerId(null); const u = new URL(window.location.href); u.searchParams.delete('vista'); u.searchParams.delete('cliente'); window.history.replaceState({}, '', u.toString()); }} className="cursor-pointer font-bold text-[#EA580C] underline">
               ← Volver a la libreta completa
             </button>
-            <p>
-              Proyecto desarrollado para el <strong>Hackatón México 2026</strong> · Creado por{' '}
-              <strong className="text-stone-800">Kelpie Alcalá</strong>.
-            </p>
-            <button
-              type="button"
-              onClick={() => setLegalModal('privacy')}
-              className="cursor-pointer underline"
-            >
-              Aviso de Privacidad
-            </button>
+            <p>Proyecto desarrollado para el <strong>Hackatón México 2026</strong> · Creado por <strong>Kelpie Alcalá</strong>.</p>
+            <button type="button" onClick={() => setLegalModal('privacy')} className="cursor-pointer underline">Aviso de Privacidad</button>
           </div>
         </div>
-        {legalModal && (
-          <LegalModal
-            mode={legalModal}
-            githubRepoUrl={config?.githubRepoUrl}
-            onClose={() => setLegalModal(null)}
-          />
-        )}
+        {legalModal && <LegalModal mode={legalModal} githubRepoUrl={config?.githubRepoUrl} onClose={() => setLegalModal(null)} />}
       </div>
     );
   }
@@ -528,43 +380,75 @@ export default function App() {
   const activeChargeDisplay = isDemoPesoMode && activeCreditMxn > 0 ? 0.01 : activeCreditMxn;
 
   return (
-    <div className="min-h-screen bg-[#FFFBF5] text-[#1C1917]">
+    <div className="notebook-paper relative min-h-screen text-[#292018] md:border-l-[38px] md:border-[#FDE68A]">
+      {/* Red Notebook Margin Line */}
+      <div className="pointer-events-none fixed top-0 bottom-0 left-6 hidden w-0.5 bg-[#FCA5A5] md:block" />
+
       {toast && (
-        <div className="fixed top-4 right-4 z-50 max-w-sm rounded-2xl border border-orange-200 bg-white px-4 py-3 text-xs font-semibold shadow-lg">
+        <div className="fixed top-4 right-4 z-50 max-w-sm rounded-xl border-2 border-[#292018] bg-white px-4 py-3 text-xs font-semibold shadow-lg">
           <div className="flex items-center gap-2">
-            <span
-              className={`h-2 w-2 rounded-full ${
-                toast.type === 'ok' ? 'bg-green-600' : 'bg-orange-600'
-              }`}
-            />
+            <span className={`h-2 w-2 rounded-full ${toast.type === 'ok' ? 'bg-green-600' : 'bg-orange-600'}`} />
             <span>{toast.text}</span>
           </div>
         </div>
       )}
 
-      {/* Header */}
-      <header className="border-b border-orange-200/70 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#C2410C] text-white">
-                <BookMarked className="h-4 w-4" />
-              </div>
-              <span className="font-display text-2xl font-bold leading-none text-stone-900">
-                QuincenaYa
-              </span>
-            </div>
+      {/* Notebook Header */}
+      <header className="sticky top-0 z-30 border-b-2 border-[#E8D9B5] bg-[#FFFBF0]/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-10">
+          <div>
+            <span className="text-xl font-extrabold tracking-tight">QuincenaYa</span>
+            <span className="hidden text-sm font-medium text-[#92400E] sm:inline">
+              {' '}· {shop?.name || 'Libreta de Tiendita'}
+            </span>
+          </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center gap-5 text-sm font-semibold">
+            <a href="#libreta-clientes" className="hidden hover:text-[#EA580C] sm:inline">Libreta digital</a>
+            <a href="#recordatorio-wa" className="hidden hover:text-[#15803D] sm:inline">Recordatorios</a>
+            <CompactMenu
+              isDemoPesoMode={isDemoPesoMode}
+              onToggleDemoPeso={() => setIsDemoPesoMode((v) => !v)}
+              peyMode={config?.peyMode}
+              videoUrl="https://youtu.be/yDz8IQB0sEc"
+              githubRepoUrl={config?.githubRepoUrl}
+              onAddCustomer={() => setShowAddCustomer(true)}
+              onBatchCharge={() => void handleBatchCharge()}
+              owingCount={shop?.owingCount ?? 0}
+              onReset={shop ? () => void handleReset() : undefined}
+              resetting={resetting}
+              onOpenHowTo={() => setLegalModal('howto')}
+              onOpenCode={() => setLegalModal('code')}
+              onOpenPrivacy={() => setLegalModal('privacy')}
+            />
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl space-y-8 px-5 py-10 sm:px-10">
+        {/* Hero + Summary Card */}
+        <section className="grid items-center gap-8 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-7">
+            <span className="inline-block rounded-full bg-[#FEF3C7] px-3.5 py-1 text-xs font-extrabold text-[#92400E]">
+              ADIÓS AL CUADERNO DE FIADO
+            </span>
+            <h1 className="font-editorial text-5xl leading-[1.02] font-bold sm:text-6xl">
+              Cobra tu libreta por WhatsApp y CoDi®.
+            </h1>
+            <p className="max-w-xl text-base leading-relaxed text-[#57483A]">
+              Tus clientes vecinos abonan directo desde su celular cada quincena y el saldo de tu
+              tiendita baja al instante sin comisiones.
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1">
               {shops.map((s) => (
                 <button
                   key={s.id}
                   type="button"
                   onClick={() => selectShop(s.id)}
-                  className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition ${
+                  className={`cursor-pointer rounded-full border-2 px-3.5 py-1.5 text-xs font-bold transition ${
                     s.id === activeShopId
-                      ? 'bg-[#C2410C] text-white'
-                      : 'text-stone-600 hover:bg-orange-50'
+                      ? 'border-[#292018] bg-[#292018] text-[#FDE68A]'
+                      : 'border-[#D9C48C] bg-white text-[#57483A] hover:border-[#292018]'
                   }`}
                 >
                   {s.name}
@@ -573,545 +457,273 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setIsDemoPesoMode((v) => !v)}
-              className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition ${
-                isDemoPesoMode
-                  ? 'border-green-200 bg-green-50 text-green-800'
-                  : 'border-stone-200 bg-white text-stone-600'
-              }`}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  isDemoPesoMode ? 'bg-green-600' : 'bg-stone-400'
-                }`}
-              />
-              Demo $0.01 MXN
-            </button>
-
-            {config && (
-              <span className="hidden items-center gap-1.5 rounded-full border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-medium text-stone-600 sm:inline-flex">
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    config.peyMode === 'production' ? 'bg-green-600' : 'bg-amber-500'
-                  }`}
-                />
-                {config.peyMode === 'production' ? 'Producción' : 'Prueba local'}
-              </span>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setLegalModal('howto')}
-              className="flex cursor-pointer items-center gap-1 rounded-full border border-stone-200 bg-white px-2.5 py-1 text-xs font-medium text-stone-600 hover:bg-orange-50"
-            >
-              <HelpCircle className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">Cómo funciona</span>
-            </button>
-
-                        <a
-              href="https://youtu.be/yDz8IQB0sEc"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-100"
-            >
-              <span>▶</span>
-              Video Demo
-            </a>
-            <a
-              href="https://wa.me/?text=Hola,%20paga%20tu%20cobro%20CoDi%20($0%20comisi%C3%B3n)%20aqu%C3%AD:%20https://quincenaya.onrender.com"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100"
-            >
-              WhatsApp
-            </a>
-            {config?.githubRepoUrl ? (
-              <a
-                href={config.githubRepoUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-1.5 rounded-full bg-orange-100 px-3 py-1 text-xs font-bold text-[#C2410C] hover:bg-orange-200"
-              >
-                <Code2 className="h-3.5 w-3.5" />
-                Ver el código
-              </a>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setLegalModal('code')}
-                className="flex cursor-pointer items-center gap-1.5 rounded-full bg-orange-100 px-3 py-1 text-xs font-bold text-[#C2410C] hover:bg-orange-200"
-              >
-                <Code2 className="h-3.5 w-3.5" />
-                Ver el código
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
-        {/* Hero */}
-        <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
-          <div className="max-w-2xl">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-3.5 py-1 text-[11px] font-bold tracking-wide text-[#C2410C]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#C2410C]" />
-              Hackatón México 2026 · Proyecto participante
-            </div>
-            <h1 className="font-display text-4xl font-bold leading-tight text-stone-900 sm:text-5xl">
-              Tu libreta de fiado, cobrada en quincena en 1 clic.
-            </h1>
-            <p className="mt-2.5 text-sm text-stone-600">
-              Anota consumos, acepta abonos parciales o liquidaciones por CoDi® ($0 comisión) y
-              olvídate de cobrar por WhatsApp.
-            </p>
-          </div>
-
           {shop && (
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="fiado-card flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-[#292018] bg-white p-6 lg:col-span-5">
+              <div>
+                <div className="text-[11px] font-bold tracking-wider text-[#92400E] uppercase">
+                  Por cobrar esta quincena
+                </div>
+                <div className="mt-1 text-4xl font-extrabold">
+                  ${shop.totalReceivableMxn.toLocaleString('es-MX')} MXN
+                </div>
+                <div className="mt-1 text-xs font-bold text-[#15803D]">
+                  ● {shop.customers.length} clientes en libreta · $0 comisión
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowAddCustomer(true)}
-                className="flex cursor-pointer items-center gap-1.5 rounded-2xl border border-orange-200 bg-white px-4 py-2.5 text-xs font-bold text-stone-800 hover:border-[#C2410C]"
+                className="cursor-pointer rounded-xl bg-[#EA580C] px-4 py-3 text-xs font-bold text-white hover:bg-[#C2410C]"
               >
-                <UserPlus className="h-3.5 w-3.5 text-[#C2410C]" />
-                Nuevo cliente
-              </button>
-              <button
-                type="button"
-                disabled={shop.owingCount === 0 || batchCharging}
-                onClick={() => void handleBatchCharge()}
-                className="flex cursor-pointer items-center gap-1.5 rounded-2xl bg-[#C2410C] px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#9A3412] disabled:opacity-40"
-              >
-                {batchCharging ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Send className="h-3.5 w-3.5" />
-                )}
-                Cobrar quincena ({shop.owingCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleReset()}
-                disabled={resetting}
-                className="flex cursor-pointer items-center gap-1 rounded-2xl border border-stone-200 bg-white px-3 py-2.5 text-xs font-semibold text-stone-600 hover:text-stone-900"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Reiniciar
+                + Anotar fiado
               </button>
             </div>
           )}
-        </div>
-
-        {/* KPI Bar */}
-        {shop && (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <div className="rounded-2xl border border-orange-200/70 bg-white p-4">
-              <p className="text-xs font-medium text-stone-500">Por cobrar en libreta</p>
-              <p className="mt-1 font-display text-2xl font-bold text-[#C2410C]">
-                ${shop.totalReceivableMxn.toLocaleString('es-MX')}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-orange-200/70 bg-white p-4">
-              <p className="text-xs font-medium text-stone-500">Cobrado en quincena</p>
-              <p className="mt-1 font-display text-2xl font-bold text-green-700">
-                ${shop.totalCollectedMxn.toLocaleString('es-MX')}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-orange-200/70 bg-white p-4">
-              <p className="text-xs font-medium text-stone-500">Cuentas al día</p>
-              <p className="mt-1 font-display text-2xl font-bold text-stone-900">
-                {shop.settledCount} / {shop.customers.length}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-orange-200/70 bg-white p-4">
-              <p className="text-xs font-medium text-stone-500">Ahorro en comisiones</p>
-              <p className="mt-1 font-display text-2xl font-bold text-stone-900">
-                ${shop.savedCommissionMxn.toFixed(2)}
-              </p>
-            </div>
-          </div>
-        )}
-                  {/* Quick-start 3-step bar */}
-        <div className=" flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-black/10 bg-white/90 px-4 py-2.5 text-xs font-medium text-neutral-700 shadow-2xs">
-          <span className="font-bold text-neutral-900">Cómo probar en 3 pasos:</span>
-          <span className="rounded-full bg-neutral-100 px-3 py-1">1. Elige cliente de la libreta</span>
-          <span className="text-neutral-400">→</span>
-          <span className="rounded-full bg-emerald-50 px-3 py-1 font-semibold text-emerald-800">2. Cobra abono o saldo CoDi® ($0.01 Demo)</span>
-          <span className="text-neutral-400">→</span>
-          <span className="rounded-full bg-neutral-100 px-3 py-1">3. Libreta actualizada al instante</span>
-        </div>
+        </section>
 
         {loading || !shop ? (
           <div className="flex h-80 items-center justify-center">
-            <Loader2 className="h-7 w-7 animate-spin text-[#C2410C]" />
+            <Loader2 className="h-7 w-7 animate-spin text-[#EA580C]" />
           </div>
         ) : (
-        <div className="grid items-start gap-6 lg:grid-cols-12">
-            {/* LEFT 7 COLS: NEIGHBORHOOD LEDGER */}
-            <section className="overflow-hidden rounded-3xl border border-orange-200/80 bg-white shadow-xs lg:col-span-7">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-orange-100 px-6 py-4">
-                <div>
-                  <h2 className="font-display text-lg font-bold text-stone-900">
-                    Libreta · {shop.name}
-                  </h2>
-                  <p className="text-xs text-stone-500">
-                    {shop.city} · Corte: {shop.paydayLabel}
-                  </p>
-                </div>
-                <span className="text-xs text-stone-500">
-                  Toca un cliente para abonar o liquidar
-                </span>
-              </div>
-
-              <div className="divide-y divide-orange-100/70">
-                {shop.customers.map((c) => {
-                  const selected = activeCustomer?.id === c.id;
-                  const settled = c.balanceMxn <= 0;
-                  return (
-                    <div
-                      key={c.id}
-                      onClick={() => setSelectedCustomerId(c.id)}
-                      className={`flex cursor-pointer flex-wrap items-center justify-between gap-3 px-6 py-4 transition ${
-                        selected ? 'bg-orange-50/80' : 'hover:bg-[#FFFBF5]'
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold text-stone-900">{c.fullName}</span>
+          <>
+            {/* Customer Fiado Cards + Checkout Sheet */}
+            <RevealSection>
+              <div id="libreta-clientes" className="grid items-start gap-7 lg:grid-cols-12">
+                {/* Left 7 Cols: Customer Cards with ABONO CODI Stamp */}
+                <div className="grid gap-5 sm:grid-cols-2 lg:col-span-7">
+                  {shop.customers.map((c) => {
+                    const selected = activeCustomer?.id === c.id;
+                    const settled = c.balanceMxn <= 0;
+                    return (
+                      <div
+                        key={c.id}
+                        onClick={() => setSelectedCustomerId(c.id)}
+                        className={`fiado-card cursor-pointer rounded-2xl border-2 border-[#292018] bg-white p-5 ${
+                          selected ? 'ring-2 ring-[#EA580C]' : ''
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <strong className="text-lg">{c.fullName}</strong>
+                            <div className="text-xs text-[#786552]">
+                              {c.dueLabel} · ***{c.phoneNumber.slice(-4)}
+                            </div>
+                          </div>
                           {settled ? (
-                            <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-[10px] font-bold text-green-800">
-                              Saldo en $0 ✓
-                            </span>
-                          ) : c.status === 'requested' ? (
-                            <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[10px] font-bold text-sky-800">
-                              Cobro enviado
+                            <span className="rounded-full bg-green-100 px-2.5 py-1 text-[10px] font-extrabold text-[#15803D]">
+                              LIQUIDADO ✓
                             </span>
                           ) : (
-                            <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-[10px] font-bold text-[#C2410C]">
-                              {c.dueLabel}
+                            <span className="stamp-abono rounded border-2 border-[#15803D] px-2 py-0.5 text-[10px] font-extrabold text-[#15803D]">
+                              ABONO CODI®
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 text-xs text-stone-500">
-                          Tel ***{c.phoneNumber.slice(-4)} · {c.entries.length} movimiento(s)
-                        </p>
-                      </div>
 
-                      <div
-                        className="flex items-center gap-3"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <div className="text-right">
-                          <p className="text-[10px] text-stone-400">Debe</p>
-                          <p
-                            className={`font-display text-lg font-bold ${
-                              settled ? 'text-green-700' : 'text-stone-900'
-                            }`}
-                          >
-                            ${c.balanceMxn.toFixed(0)}
-                          </p>
+                        <div className="my-3 border-t border-dashed border-[#D6C7A3] pt-2.5 text-xs text-[#57483A]">
+                          {c.entries[c.entries.length - 1]?.description || 'Consumo registrado'}
                         </div>
 
-                        {!settled && (
-                          <div className="flex gap-1.5">
-                            <button
-                              type="button"
-                              disabled={charging}
-                              onClick={() => void handleChargeCustomer('qr', c)}
-                              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#C2410C] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#9A3412]"
-                            >
-                              <QrCode className="h-3 w-3" />
-                              QR
-                            </button>
-                            <button
-                              type="button"
-                              disabled={charging}
-                              onClick={() => void handleChargeCustomer('pn', c)}
-                              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-orange-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-stone-800 hover:border-[#C2410C]"
-                            >
-                              Push
-                            </button>
+                        <div className="flex items-end justify-between">
+                          <div>
+                            <span className="text-[11px] text-[#786552]">
+                              {settled ? 'Saldo actual' : 'Saldo pendiente'}
+                            </span>
+                            <div className={`text-2xl font-extrabold ${settled ? 'text-[#15803D]' : 'text-[#292018]'}`}>
+                              ${c.balanceMxn.toFixed(0)}
+                            </div>
                           </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* RIGHT 5 COLS: STICKY ACCOUNT TAB & CODI CHECKOUT */}
-            <aside className="lg:sticky lg:top-6 lg:col-span-5">
-              {activeCustomer ? (
-                <div className="overflow-hidden rounded-3xl border border-orange-200 bg-white shadow-lg">
-                  <div className="flex items-center justify-between border-b border-orange-100 bg-[#FFFBF5] px-6 py-4">
-                    <div>
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#C2410C]">
-                        Cuenta en libreta
-                      </p>
-                      <h3 className="font-display text-xl font-bold text-stone-900">
-                        {activeCustomer.fullName}
-                      </h3>
-                    </div>
-                    <a
-                      href={`/?negocio=${encodeURIComponent(shop.id)}&cliente=${encodeURIComponent(activeCustomer.id)}&vista=cliente`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-white px-3 py-1 text-[11px] font-bold text-[#C2410C] hover:bg-orange-50"
-                    >
-                      Vista cliente
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  </div>
-
-                  <div className="space-y-4 p-6">
-                    {/* Entries history */}
-                    <div className="max-h-44 space-y-1.5 overflow-y-auto pr-1 text-xs">
-                      {activeCustomer.entries.map((e) => (
-                        <div
-                          key={e.id}
-                          className="flex items-center justify-between rounded-xl border border-stone-100 bg-stone-50/70 px-3 py-2"
-                        >
-                          <span
-                            className={
-                              e.kind === 'payment' ? 'font-bold text-green-700' : 'text-stone-700'
-                            }
-                          >
-                            {e.description}
-                          </span>
-                          <span
-                            className={`font-mono font-bold ${
-                              e.kind === 'payment' ? 'text-green-700' : 'text-stone-900'
-                            }`}
-                          >
-                            {e.kind === 'payment'
-                              ? `-$${e.amountMxn.toFixed(2)}`
-                              : `$${e.amountMxn.toFixed(2)}`}
-                          </span>
+                          {!settled && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void handleChargeCustomer('qr', c);
+                              }}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#EA580C] px-3 py-1.5 text-xs font-bold text-white"
+                            >
+                              <QrCode className="h-3.5 w-3.5" /> Cobrar
+                            </button>
+                          )}
                         </div>
-                      ))}
-                    </div>
+                      </div>
+                    );
+                  })}
+                </div>
 
-                    {/* Add new fiado entry */}
-                    <div className="flex gap-2 border-t border-orange-100 pt-3">
-                      <input
-                        type="text"
-                        value={newDesc}
-                        onChange={(e) => setNewDesc(e.target.value)}
-                        placeholder="+ Anotar fiado (ej. 1 kg bistec)"
-                        className="min-w-0 flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-900 focus:border-[#C2410C] focus:outline-none"
-                      />
-                      <input
-                        type="number"
-                        value={newAmt}
-                        onChange={(e) => setNewAmt(e.target.value)}
-                        placeholder="$"
-                        className="w-20 rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-2 font-mono text-xs text-stone-900 focus:border-[#C2410C] focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        disabled={addingEntry || !newDesc.trim() || Number(newAmt) <= 0}
-                        onClick={() => void handleAddEntry()}
-                        className="cursor-pointer rounded-xl bg-stone-900 px-3 py-2 text-xs font-bold text-white hover:bg-stone-800 disabled:opacity-40"
-                      >
-                        <Plus className="h-4 w-4" />
-                      </button>
-                    </div>
+                {/* Right 5 Cols: Active Customer Notebook Detail & CoDi Checkout */}
+                <aside className="lg:sticky lg:top-24 lg:col-span-5">
+                  {activeCustomer && (
+                    <div className="fiado-card rounded-2xl border-2 border-[#292018] bg-white p-6">
+                      <div className="flex items-start justify-between gap-2 border-b border-dashed border-[#D6C7A3] pb-4">
+                        <div>
+                          <span className="text-[11px] font-bold tracking-wider text-[#EA580C] uppercase">
+                            Hoja de libreta
+                          </span>
+                          <h2 className="font-editorial text-2xl font-bold">{activeCustomer.fullName}</h2>
+                        </div>
+                        <a
+                          href={`/?negocio=${encodeURIComponent(shop.id)}&cliente=${encodeURIComponent(activeCustomer.id)}&vista=cliente`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 rounded-full border border-[#292018] px-3 py-1 text-[11px] font-bold hover:bg-[#FEF6DC]"
+                        >
+                          Vista cliente <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </div>
 
-                    {/* Settlement or Payment box */}
-                    {activeCustomer.balanceMxn <= 0 ? (
-                      <div className="space-y-3 rounded-2xl border border-green-200 bg-green-50 p-5 text-center">
-                        <CheckCircle2 className="mx-auto h-8 w-8 text-green-700" />
-                        <p className="font-display text-lg font-bold text-green-900">
-                          ¡Saldo liquidado en $0.00!
-                        </p>
-                        {activeCustomer.receiptQrDataUrl && (
-                          <img
-                            src={activeCustomer.receiptQrDataUrl}
-                            alt="Comprobante QR"
-                            className="mx-auto h-28 w-28 rounded-xl border border-green-200 bg-white p-1"
-                          />
-                        )}
+                      <div className="mt-4 max-h-40 space-y-1.5 overflow-y-auto text-xs">
+                        {activeCustomer.entries.map((e) => (
+                          <div key={e.id} className="flex justify-between rounded-lg bg-[#FFFBF0] px-3 py-2">
+                            <span className={e.kind === 'payment' ? 'font-bold text-[#15803D]' : ''}>{e.description}</span>
+                            <strong className="font-mono">
+                              {e.kind === 'payment' ? `-$${e.amountMxn.toFixed(2)}` : `$${e.amountMxn.toFixed(2)}`}
+                            </strong>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="mt-3 flex gap-2 border-t border-[#E8D9B5] pt-3">
+                        <input
+                          type="text"
+                          value={newDesc}
+                          onChange={(e) => setNewDesc(e.target.value)}
+                          placeholder="+ Anotar fiado"
+                          className="min-w-0 flex-1 rounded-lg border border-[#D9C48C] bg-[#FFFBF0] px-3 py-2 text-xs"
+                        />
+                        <input
+                          type="number"
+                          value={newAmt}
+                          onChange={(e) => setNewAmt(e.target.value)}
+                          placeholder="$"
+                          className="w-20 rounded-lg border border-[#D9C48C] bg-[#FFFBF0] px-2.5 py-2 font-mono text-xs"
+                        />
                         <button
                           type="button"
-                          onClick={() => void handleTestIdempotency()}
-                          disabled={testingIdemp}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-green-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-green-900"
+                          disabled={addingEntry || !newDesc.trim() || Number(newAmt) <= 0}
+                          onClick={() => void handleAddEntry()}
+                          className="cursor-pointer rounded-lg bg-[#292018] px-3 py-2 text-xs font-bold text-white disabled:opacity-40"
                         >
-                          <ShieldCheck className="h-3.5 w-3.5" />
-                          {testingIdemp
-                            ? 'Probando...'
-                            : `Idempotencia (${activeCustomer.idempotencyBlocked})`}
+                          <Plus className="h-4 w-4" />
                         </button>
                       </div>
-                    ) : (
-                      <div className="space-y-3 rounded-2xl border border-orange-200 bg-[#FFFBF5] p-4">
-                        <div className="flex items-baseline justify-between">
-                          <span className="text-xs font-bold text-stone-700">
-                            {paymentType === 'half' ? 'Abono del 50%' : 'Liquidar saldo'}
-                          </span>
-                          <div className="text-right">
-                            <span className="font-display text-2xl font-bold text-[#C2410C]">
-                              ${activeChargeDisplay.toFixed(2)} MXN
-                            </span>
-                            {isDemoPesoMode && activeCreditMxn > 0.01 && (
-                              <p className="text-[10px] font-semibold text-green-700">
-                                Demo $0.01 (abono real ${activeCreditMxn.toFixed(2)})
-                              </p>
-                            )}
-                          </div>
+
+                      {activeCustomer.balanceMxn <= 0 ? (
+                        <div className="mt-4 space-y-3 rounded-xl border border-[#15803D] bg-green-50 p-4 text-center">
+                          <CheckCircle2 className="mx-auto h-7 w-7 text-[#15803D]" />
+                          <p className="font-bold text-[#15803D]">¡Saldo liquidado en $0.00!</p>
+                          <button
+                            type="button"
+                            onClick={() => void handleTestIdempotency()}
+                            disabled={testingIdemp}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#15803D] bg-white px-3 py-1 text-[11px] font-semibold text-[#15803D]"
+                          >
+                            <ShieldCheck className="h-3.5 w-3.5" /> Idempotencia ({activeCustomer.idempotencyBlocked})
+                          </button>
                         </div>
-
-                        {activeCustomer.status === 'requested' ? (
-                          <div className="space-y-3 rounded-2xl border border-orange-200 bg-white p-4 text-center">
-                            {activeCustomer.lastMethod === 'qr' && activeCustomer.peyQrDataUrl ? (
-                              <>
-                                <img
-                                  src={activeCustomer.peyQrDataUrl}
-                                  alt="QR CoDi"
-                                  className="mx-auto h-40 w-40 rounded-xl border border-stone-200 p-1"
-                                />
-                                <p className="text-xs font-bold text-stone-800">
-                                  Escanea este QR en tu app bancaria CoDi
-                                </p>
-                              </>
-                            ) : (
-                              <>
-                                <Loader2 className="mx-auto h-7 w-7 animate-spin text-[#C2410C]" />
-                                <p className="text-xs font-bold text-stone-800">
-                                  Push enviado al ***{activeCustomer.phoneNumber.slice(-4)}
-                                </p>
-                              </>
-                            )}
-                            <button
-                              type="button"
-                              disabled={confirmingDemo}
-                              onClick={() => void handleDemoConfirm()}
-                              className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-green-700 bg-green-50 py-2.5 text-xs font-bold text-green-900 hover:bg-green-100"
-                            >
-                              <ShieldCheck className="h-4 w-4 text-green-700" />
-                              Simular abono (vista rápida)
-                            </button>
-                            <p className="text-[10px] text-stone-500">
-                              Opcional sin banco a la mano · El cobro CoDi real sigue activo
-                            </p>
+                      ) : activeCustomer.status === 'requested' ? (
+                        <div className="mt-4 space-y-3 rounded-xl border border-[#D9C48C] bg-[#FFFBF0] p-4 text-center">
+                          {activeCustomer.lastMethod === 'qr' && activeCustomer.peyQrDataUrl ? (
+                            <img src={activeCustomer.peyQrDataUrl} alt="QR CoDi" className="mx-auto h-40 w-40 rounded-xl border border-[#292018] bg-white p-1" />
+                          ) : (
+                            <p className="text-xs font-bold">Push enviado al ***{activeCustomer.phoneNumber.slice(-4)}</p>
+                          )}
+                          <button
+                            type="button"
+                            disabled={confirmingDemo}
+                            onClick={() => void handleDemoConfirm()}
+                            className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#15803D] bg-green-50 py-2.5 text-xs font-bold text-[#15803D]"
+                          >
+                            <ShieldCheck className="h-4 w-4" /> Simular abono (vista rápida)
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="mt-4 space-y-3 rounded-xl border border-[#D9C48C] bg-[#FFFBF0] p-4">
+                          <div className="flex items-baseline justify-between">
+                            <span className="text-xs font-bold">{paymentType === 'half' ? 'Abono 50%' : 'Liquidar saldo'}</span>
+                            <span className="text-2xl font-extrabold text-[#EA580C]">${activeChargeDisplay.toFixed(2)} MXN</span>
                           </div>
-                        ) : (
-                          <>
-                            <div className="grid grid-cols-2 gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => setPaymentType('full')}
-                                className={`cursor-pointer rounded-xl border py-2 text-xs font-bold ${
-                                  paymentType === 'full'
-                                    ? 'border-[#C2410C] bg-white text-[#C2410C]'
-                                    : 'border-stone-200 text-stone-500'
-                                }`}
-                              >
-                                Liquidar todo
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setPaymentType('half')}
-                                className={`cursor-pointer rounded-xl border py-2 text-xs font-bold ${
-                                  paymentType === 'half'
-                                    ? 'border-[#C2410C] bg-white text-[#C2410C]'
-                                    : 'border-stone-200 text-stone-500'
-                                }`}
-                              >
-                                Abonar 50%
-                              </button>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-1 rounded-xl border border-stone-200 bg-white p-1">
-                              <button
-                                type="button"
-                                onClick={() => setPeyMethod('qr')}
-                                className={`flex cursor-pointer items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-bold ${
-                                  peyMethod === 'qr'
-                                    ? 'bg-[#C2410C] text-white'
-                                    : 'text-stone-500'
-                                }`}
-                              >
-                                <QrCode className="h-3.5 w-3.5" />
-                                QR
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setPeyMethod('pn')}
-                                className={`flex cursor-pointer items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-bold ${
-                                  peyMethod === 'pn'
-                                    ? 'bg-[#C2410C] text-white'
-                                    : 'text-stone-500'
-                                }`}
-                              >
-                                <Smartphone className="h-3.5 w-3.5" />
-                                Push
-                              </button>
-                            </div>
-
-                            {peyMethod === 'pn' && (
-                              <input
-                                type="tel"
-                                maxLength={14}
-                                value={phoneInput}
-                                onChange={(e) => setPhoneInput(e.target.value)}
-                                placeholder="Celular 10 dígitos"
-                                className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 font-mono text-xs text-stone-900"
-                              />
-                            )}
-
-                            <button
-                              type="button"
-                              disabled={charging}
-                              onClick={() => void handleChargeCustomer()}
-                              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#C2410C] py-3 text-xs font-bold text-white hover:bg-[#9A3412] disabled:opacity-45"
-                            >
-                              {charging && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                              {peyMethod === 'qr' ? 'Generar QR de cobro' : 'Enviar Push CoDi'}
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <button type="button" onClick={() => setPaymentType('full')} className={`cursor-pointer rounded-lg border py-1.5 text-xs font-bold ${paymentType === 'full' ? 'border-[#292018] bg-white' : 'border-[#D9C48C] text-[#786552]'}`}>
+                              Liquidar todo
                             </button>
+                            <button type="button" onClick={() => setPaymentType('half')} className={`cursor-pointer rounded-lg border py-1.5 text-xs font-bold ${paymentType === 'half' ? 'border-[#292018] bg-white' : 'border-[#D9C48C] text-[#786552]'}`}>
+                              Abonar 50%
+                            </button>
+                          </div>
+                          <div className="grid grid-cols-2 gap-1 rounded-lg border border-[#D9C48C] bg-white p-1">
+                            <button type="button" onClick={() => setPeyMethod('qr')} className={`flex cursor-pointer items-center justify-center gap-1 rounded-md py-1.5 text-xs font-bold ${peyMethod === 'qr' ? 'bg-[#EA580C] text-white' : 'text-[#786552]'}`}>
+                              <QrCode className="h-3.5 w-3.5" /> QR
+                            </button>
+                            <button type="button" onClick={() => setPeyMethod('pn')} className={`flex cursor-pointer items-center justify-center gap-1 rounded-md py-1.5 text-xs font-bold ${peyMethod === 'pn' ? 'bg-[#EA580C] text-white' : 'text-[#786552]'}`}>
+                              <Smartphone className="h-3.5 w-3.5" /> Push
+                            </button>
+                          </div>
+                          {peyMethod === 'pn' && (
+                            <input type="tel" maxLength={14} value={phoneInput} onChange={(e) => setPhoneInput(e.target.value)} placeholder="Celular 10 dígitos" className="w-full rounded-lg border border-[#D9C48C] bg-white px-3 py-2 font-mono text-xs" />
+                          )}
+                          <button type="button" disabled={charging} onClick={() => void handleChargeCustomer()} className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#EA580C] py-3 text-xs font-bold text-white hover:bg-[#C2410C] disabled:opacity-45">
+                            {charging && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                            {peyMethod === 'qr' ? 'Generar QR de cobro' : 'Enviar Push CoDi'}
+                          </button>
+                          {pushError && (
+                            <div className="rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-[11px] text-amber-900">
+                              <p className="font-bold">{pushError}</p>
+                              <button type="button" onClick={() => { setPeyMethod('qr'); void handleChargeCustomer('qr'); }} className="mt-1.5 w-full cursor-pointer rounded bg-[#EA580C] py-1.5 font-bold text-white">
+                                Generar QR CoDi en su lugar
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </aside>
+              </div>
+            </RevealSection>
 
-                            {pushError && (
-                              <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-[11px] text-amber-900">
-                                <p className="font-bold">No se pudo enviar el Push ({pushError}).</p>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setPeyMethod('qr');
-                                    void handleChargeCustomer('qr');
-                                  }}
-                                  className="mt-2 flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg bg-[#C2410C] py-2 text-[11px] font-bold text-white"
-                                >
-                                  <QrCode className="h-3.5 w-3.5" />
-                                  Generar QR CoDi en su lugar
-                                </button>
-                              </div>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    )}
+            {/* WhatsApp Reminder Strip */}
+            {activeCustomer && (
+              <RevealSection delayMs={50}>
+                <div id="recordatorio-wa" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-[#15803D] bg-[#ECFDF5] px-6 py-4">
+                  <div className="text-sm">
+                    <strong className="text-[#15803D]">Recordatorio listo para WhatsApp:</strong>{' '}
+                    &ldquo;Hola {activeCustomer.fullName}, tu saldo en {shop.name} es de $
+                    {activeCustomer.balanceMxn.toFixed(2)}. Puedes abonar aquí con CoDi® sin comisión.&rdquo;
                   </div>
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(
+                      `Hola ${activeCustomer.fullName}, tu saldo en ${shop.name} es de $${activeCustomer.balanceMxn.toFixed(2)} MXN. Abona con CoDi® ($0 comisión) aquí: ${window.location.origin}/?negocio=${encodeURIComponent(shop.id)}&cliente=${encodeURIComponent(activeCustomer.id)}&vista=cliente`
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="shrink-0 rounded-xl bg-[#15803D] px-5 py-2.5 text-xs font-bold text-white hover:bg-green-800"
+                  >
+                    Enviar enlace →
+                  </a>
                 </div>
-              ) : null}
-            </aside>
-          </div>
-        )}
+              </RevealSection>
+            )}
 
-        <LiveEngineShowcase />
-        <ProjectStorySection
-          githubRepoUrl={config?.githubRepoUrl}
-          onOpenCodeModal={() => setLegalModal('code')}
-        />
+            <RevealSection delayMs={80}>
+              <LiveEngineShowcase />
+            </RevealSection>
+
+            <RevealSection delayMs={120}>
+              <ProjectStorySection
+                githubRepoUrl={config?.githubRepoUrl}
+                onOpenCodeModal={() => setLegalModal('code')}
+              />
+            </RevealSection>
+          </>
+        )}
       </main>
 
-      <footer className="mt-12 border-t border-orange-200/70 py-6">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 text-xs text-stone-500 sm:px-6">
+      <footer className="border-t-2 border-[#E8D9B5] bg-[#FFFBF0] py-7">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 text-xs text-[#786552] sm:px-10">
           <div className="space-y-1">
-            <p className="font-medium text-stone-800">
+            <p className="font-medium text-[#292018]">
               Proyecto desarrollado para el <strong>Hackatón México 2026</strong> · Creado por{' '}
               <strong>Kelpie Alcalá</strong>.
             </p>
@@ -1121,19 +733,11 @@ export default function App() {
               ficticios para demostración.
             </p>
           </div>
-          <div className="flex items-center gap-4 font-semibold text-stone-900">
-            <button
-              type="button"
-              onClick={() => setLegalModal('privacy')}
-              className="cursor-pointer hover:underline"
-            >
+          <div className="flex items-center gap-4 font-semibold text-[#292018]">
+            <button type="button" onClick={() => setLegalModal('privacy')} className="cursor-pointer hover:underline">
               Aviso de Privacidad
             </button>
-            <button
-              type="button"
-              onClick={() => setLegalModal('howto')}
-              className="cursor-pointer hover:underline"
-            >
+            <button type="button" onClick={() => setLegalModal('howto')} className="cursor-pointer hover:underline">
               Cómo funciona
             </button>
           </div>
@@ -1141,65 +745,23 @@ export default function App() {
       </footer>
 
       {showAddCustomer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-3xl border border-orange-200 bg-white p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border-2 border-[#292018] bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-xl font-bold text-stone-900">
-                Nuevo cliente en libreta
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowAddCustomer(false)}
-                className="cursor-pointer rounded-full border border-stone-200 p-1.5 text-stone-600"
-              >
+              <h3 className="font-editorial text-xl font-bold">Nuevo cliente en libreta</h3>
+              <button type="button" onClick={() => setShowAddCustomer(false)} className="cursor-pointer rounded p-1 text-stone-600">
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div className="mt-4 space-y-3 text-xs">
-              <input
-                type="text"
-                value={custName}
-                onChange={(e) => setCustName(e.target.value)}
-                placeholder="Nombre completo (ej. Lucía Herrera)"
-                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-stone-900"
-              />
-              <input
-                type="tel"
-                maxLength={14}
-                value={custPhone}
-                onChange={(e) => setCustPhone(e.target.value)}
-                placeholder="Celular 10 dígitos con CoDi activo"
-                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-stone-900"
-              />
-              <input
-                type="text"
-                value={custNote}
-                onChange={(e) => setCustNote(e.target.value)}
-                placeholder="Consumo anotado (ej. Despensa semanal)"
-                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-stone-900"
-              />
+              <input type="text" value={custName} onChange={(e) => setCustName(e.target.value)} placeholder="Nombre completo (ej. Lucía Herrera)" className="w-full rounded-xl border border-[#D9C48C] bg-[#FFFBF0] px-3.5 py-2.5" />
+              <input type="tel" maxLength={14} value={custPhone} onChange={(e) => setCustPhone(e.target.value)} placeholder="Celular 10 dígitos" className="w-full rounded-xl border border-[#D9C48C] bg-[#FFFBF0] px-3.5 py-2.5 font-mono" />
+              <input type="text" value={custNote} onChange={(e) => setCustNote(e.target.value)} placeholder="Consumo anotado" className="w-full rounded-xl border border-[#D9C48C] bg-[#FFFBF0] px-3.5 py-2.5" />
               <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="text"
-                  value={custDue}
-                  onChange={(e) => setCustDue(e.target.value)}
-                  placeholder="Fecha corte"
-                  className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-stone-900"
-                />
-                <input
-                  type="number"
-                  value={custAmt}
-                  onChange={(e) => setCustAmt(e.target.value)}
-                  placeholder="Monto MXN"
-                  className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 font-mono text-stone-900"
-                />
+                <input type="text" value={custDue} onChange={(e) => setCustDue(e.target.value)} placeholder="Fecha corte" className="rounded-xl border border-[#D9C48C] bg-[#FFFBF0] px-3.5 py-2.5" />
+                <input type="number" value={custAmt} onChange={(e) => setCustAmt(e.target.value)} placeholder="Monto MXN" className="rounded-xl border border-[#D9C48C] bg-[#FFFBF0] px-3.5 py-2.5 font-mono" />
               </div>
-              <button
-                type="button"
-                disabled={addingCust || !custName.trim() || custPhone.replace(/\D/g, '').length < 10}
-                onClick={() => void handleAddCustomer()}
-                className="w-full cursor-pointer rounded-xl bg-[#C2410C] py-3 font-bold text-white hover:bg-[#9A3412] disabled:opacity-45"
-              >
+              <button type="button" disabled={addingCust || !custName.trim() || custPhone.replace(/\D/g, '').length < 10} onClick={() => void handleAddCustomer()} className="w-full cursor-pointer rounded-xl bg-[#EA580C] py-3 font-bold text-white disabled:opacity-45">
                 {addingCust ? 'Guardando...' : 'Agregar a la libreta'}
               </button>
             </div>
@@ -1207,13 +769,7 @@ export default function App() {
         </div>
       )}
 
-      {legalModal && (
-        <LegalModal
-          mode={legalModal}
-          githubRepoUrl={config?.githubRepoUrl}
-          onClose={() => setLegalModal(null)}
-        />
-      )}
+      {legalModal && <LegalModal mode={legalModal} githubRepoUrl={config?.githubRepoUrl} onClose={() => setLegalModal(null)} />}
     </div>
   );
 }

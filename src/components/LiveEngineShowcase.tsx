@@ -2,137 +2,138 @@ import { useState } from 'react';
 import { Activity, ArrowRight, ShieldCheck, Sparkles, Zap } from 'lucide-react';
 
 export function LiveEngineShowcase() {
-  const [volume, setVolume] = useState<number>(60);
-  const [ticket, setTicket] = useState<number>(420);
+  const [volume, setVolume] = useState<number>(25);
+  const [ticket, setTicket] = useState<number>(480);
 
   const monthlyGross = volume * ticket * 2;
   const monthlySavings = Math.round(monthlyGross * 0.0406);
   const annualSavings = monthlySavings * 12;
 
   return (
-    <section className="mt-10 space-y-5">
-      <div className="overflow-hidden rounded-3xl border border-orange-200/80 bg-white/90 p-6 text-slate-900 shadow-sm backdrop-blur-md sm:p-8">
-        {/* Live Trust Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-orange-200/80 pb-4">
+    <section id="motor-codi" className="mt-10">
+      <div className="overflow-hidden rounded-2xl border-2 border-[#D9C48C] bg-[#FEF6DC] p-6 text-[#292018] sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5D4A8] pb-4">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 text-orange-900 px-3 py-1 text-[11px] font-bold">
-              <span className="h-2 w-2 rounded-full bg-orange-600" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-green-300 bg-white px-3 py-1 text-[11px] font-bold text-[#15803D]">
+              <span className="h-2 w-2 rounded-full bg-green-600" />
               Red CoDi® Banxico / SPEI 24/7
             </span>
-            <span className="rounded-full border border-orange-200/80 bg-[#FFFBF5] px-3 py-1 text-[11px] font-semibold text-slate-600">
-              Tiendas de Barrio y Abarrotes
+            <span className="rounded-full border border-[#D9C48C] bg-white/70 px-3 py-1 text-[11px] font-semibold text-[#786552]">
+              Tienditas &amp; Negocios de Barrio
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-600">
-            <span className="inline-flex items-center gap-1"><Zap className="h-3.5 w-3.5 text-[#C2410C]" /> Liquidación &lt; 3 seg</span>
-            <span className="inline-flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5 text-[#C2410C]" /> HMAC-SHA256</span>
+          <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-[#57483A]">
+            <span className="inline-flex items-center gap-1">
+              <Zap className="h-3.5 w-3.5 text-[#EA580C]" /> Sin rentar terminal
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#15803D]" /> HMAC-SHA256
+            </span>
           </div>
         </div>
 
-        {/* Animated 4-Stage Real-Time Pipeline */}
         <div className="mt-6">
-          <p className="mb-3 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            <Activity className="h-3.5 w-3.5 text-[#C2410C]" />
-            Motor CoDi® en Tiempo Real
+          <p className="mb-3 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#92400E]">
+            <Activity className="h-3.5 w-3.5" />
+            Motor CoDi® Tienditas
           </p>
           <div className="grid items-center gap-3 md:grid-cols-7">
-            <div className="rounded-2xl border border-orange-200/80 bg-[#FFFBF5] p-3.5">
-              <div className="text-[10px] font-bold uppercase text-[#C2410C]">1. Origen</div>
-              <div className="mt-1 text-xs font-bold text-slate-900">Libreta Digital</div>
-              <div className="mt-0.5 text-[11px] text-slate-500">QR o Push</div>
+            <div className="rounded-xl border border-[#D9C48C] bg-white p-3.5">
+              <div className="text-[10px] font-bold uppercase text-[#EA580C]">1. Libreta</div>
+              <div className="mt-1 text-xs font-bold">Saldo fiado</div>
+              <div className="mt-0.5 text-[11px] text-[#786552]">Total o abono 50%</div>
             </div>
             <div className="hidden items-center px-1 md:flex">
               <div className="flow-track w-full"><div className="flow-dot" /></div>
             </div>
-            <div className="rounded-2xl border border-orange-200/80 bg-[#FFFBF5] p-3.5">
-              <div className="text-[10px] font-bold uppercase text-[#C2410C]">2. API pey</div>
-              <div className="mt-1 text-xs font-bold text-slate-900">Orden CoDi®</div>
-              <div className="mt-0.5 text-[11px] text-slate-500">Monto exacto</div>
+            <div className="rounded-xl border border-[#D9C48C] bg-white p-3.5">
+              <div className="text-[10px] font-bold uppercase text-[#EA580C]">2. API pey</div>
+              <div className="mt-1 text-xs font-bold">Liga QR / Push</div>
+              <div className="mt-0.5 text-[11px] text-[#786552]">Por WhatsApp</div>
             </div>
             <div className="hidden items-center px-1 md:flex">
               <div className="flow-track w-full"><div className="flow-dot" style={{ animationDelay: '0.7s' }} /></div>
             </div>
-            <div className="rounded-2xl border border-orange-200/80 bg-[#FFFBF5] p-3.5">
-              <div className="text-[10px] font-bold uppercase text-[#C2410C]">3. Banxico</div>
-              <div className="mt-1 text-xs font-bold text-slate-900">App Bancaria</div>
-              <div className="mt-0.5 text-[11px] text-slate-500">SPEI $0.00</div>
+            <div className="rounded-xl border border-[#D9C48C] bg-white p-3.5">
+              <div className="text-[10px] font-bold uppercase text-[#EA580C]">3. Banxico</div>
+              <div className="mt-1 text-xs font-bold">SPEI $0.00</div>
+              <div className="mt-0.5 text-[11px] text-[#786552]">Directo a cuenta</div>
             </div>
             <div className="hidden items-center px-1 md:flex">
               <div className="flow-track w-full"><div className="flow-dot" style={{ animationDelay: '1.4s' }} /></div>
             </div>
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5">
-              <div className="text-[10px] font-bold uppercase text-[#C2410C]">4. Webhook</div>
-              <div className="mt-1 text-xs font-bold text-slate-900">Conciliado ✓</div>
-              <div className="mt-0.5 text-[11px] text-slate-600">Tiempo real</div>
+            <div className="rounded-xl border-2 border-[#15803D] bg-green-50 p-3.5">
+              <div className="text-[10px] font-bold uppercase text-[#15803D]">4. Saldo</div>
+              <div className="mt-1 text-xs font-bold">Actualizado ✓</div>
+              <div className="mt-0.5 text-[11px] text-green-800">Recibo automático</div>
             </div>
           </div>
         </div>
 
-        {/* Interactive ROI Calculator */}
-        <div className="mt-6 grid gap-5 rounded-2xl border border-orange-200/80 bg-[#FFFBF5] p-5 lg:grid-cols-12">
+        <div className="mt-6 grid gap-5 rounded-xl border border-[#D9C48C] bg-white p-5 lg:grid-cols-12">
           <div className="space-y-3 lg:col-span-7">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-[#C2410C]">
-              <Sparkles className="h-3.5 w-3.5" />
-              Simulador de ahorro real vs terminal bancaria (4.06% IVA incl.)
+            <div className="flex items-center gap-1.5 text-xs font-bold text-[#92400E]">
+              <Sparkles className="h-3.5 w-3.5 text-[#EA580C]" />
+              Simulador de ahorro vs terminal portátil (4.06% IVA incl.)
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block text-xs text-slate-600">
+              <label className="block text-xs text-[#57483A]">
                 <span className="flex justify-between">
-                  <span>Cobros por quincena</span>
-                  <strong className="text-slate-900">{volume}</strong>
+                  <span>Clientes en libreta</span>
+                  <strong className="text-[#292018]">{volume}</strong>
                 </span>
                 <input
                   type="range"
-                  min={10}
-                  max={250}
+                  min={5}
+                  max={80}
                   step={5}
                   value={volume}
                   onChange={(e) => setVolume(Number(e.target.value))}
-                  className="mt-2 w-full cursor-pointer accent-orange-600"
+                  className="mt-2 w-full cursor-pointer accent-[#EA580C]"
                 />
               </label>
-              <label className="block text-xs text-slate-600">
+              <label className="block text-xs text-[#57483A]">
                 <span className="flex justify-between">
-                  <span>Saldo promedio</span>
-                  <strong className="text-slate-900">${ticket.toLocaleString('es-MX')}</strong>
+                  <span>Saldo quincenal</span>
+                  <strong className="text-[#292018]">${ticket.toLocaleString('es-MX')}</strong>
                 </span>
                 <input
                   type="range"
-                  min={100}
-                  max={2000}
-                  step={20}
+                  min={150}
+                  max={1500}
+                  step={50}
                   value={ticket}
                   onChange={(e) => setTicket(Number(e.target.value))}
-                  className="mt-2 w-full cursor-pointer accent-orange-600"
+                  className="mt-2 w-full cursor-pointer accent-[#EA580C]"
                 />
               </label>
             </div>
           </div>
 
-          <div className="flex flex-col justify-between rounded-2xl border border-orange-200/80 bg-white p-4 shadow-2xs lg:col-span-5">
+          <div className="flex flex-col justify-between rounded-xl border border-[#D9C48C] bg-[#FFFBF0] p-4 lg:col-span-5">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-xs text-slate-500">Ahorro mensual</span>
-              <span className="text-2xl font-extrabold text-[#C2410C]">
+              <span className="text-xs font-semibold text-[#57483A]">Ahorro mensual</span>
+              <span className="text-2xl font-extrabold text-[#15803D]">
                 ${monthlySavings.toLocaleString('es-MX')} MXN
               </span>
             </div>
             <div className="mt-1 flex items-baseline justify-between gap-2 text-xs">
-              <span className="text-slate-500">Ahorro anual proyectado</span>
-              <span className="inline-flex items-center gap-1 font-bold text-slate-900">
-                <ArrowRight className="h-3 w-3 text-[#C2410C]" />
+              <span className="text-[#57483A]">Ahorro anual proyectado</span>
+              <span className="inline-flex items-center gap-1 font-bold text-[#292018]">
+                <ArrowRight className="h-3 w-3 text-[#EA580C]" />
                 ${annualSavings.toLocaleString('es-MX')} MXN/año
               </span>
             </div>
-            <div className="mt-3 space-y-1.5 text-[10px] text-slate-500">
+            <div className="mt-3 space-y-1.5 text-[10px] text-[#57483A]">
               <div className="flex items-center gap-2">
                 <span className="w-20">CoDi® pey</span>
-                <div className="h-2 flex-1 rounded-full bg-emerald-100">
-                  <div className="h-2 w-2 rounded-full bg-emerald-600" />
+                <div className="h-2 flex-1 rounded-full bg-green-100">
+                  <div className="h-2 w-2 rounded-full bg-[#15803D]" />
                 </div>
-                <span className="font-bold text-emerald-700">$0.00</span>
+                <span className="font-bold text-[#15803D]">$0.00</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-20">Tarjeta 4.06%</span>
+                <span className="w-20">Terminal 4.06%</span>
                 <div className="h-2 flex-1 rounded-full bg-rose-100">
                   <div className="h-2 w-full rounded-full bg-rose-500/80" />
                 </div>
