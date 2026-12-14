@@ -440,7 +440,13 @@ export default function App() {
             <a href="#recordatorio-wa" className="hidden hover:text-[#15803D] sm:inline">Recordatorios</a>
             <CompactMenu
               isDemoPesoMode={isDemoPesoMode}
-              onToggleDemoPeso={() => setIsDemoPesoMode((v) => !v)}
+              onToggleDemoPeso={() => {
+                setIsDemoPesoMode((v) => {
+                  const next = !v;
+                  showToast('ok', next ? 'Modo Jurado ($0.01 MXN) activado.' : 'Modo Monto Real activado.');
+                  return next;
+                });
+              }}
               peyMode={config?.peyMode}
               videoUrl="https://youtu.be/yDz8IQB0sEc"
               githubRepoUrl={config?.githubRepoUrl}
@@ -660,7 +666,7 @@ export default function App() {
                               disabled={testingIdemp}
                               className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#15803D] bg-white px-3 py-1.5 text-[11px] font-semibold text-[#15803D]"
                             >
-                              <ShieldCheck className="h-3.5 w-3.5" /> Idempotencia ({activeCustomer.idempotencyBlocked})
+                              <ShieldCheck className="h-3.5 w-3.5" /> Anti-duplicado ({activeCustomer.idempotencyBlocked})
                             </button>
                           </div>
                         </div>
