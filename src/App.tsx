@@ -669,7 +669,7 @@ export default function App() {
                           <div className="flex items-center justify-between text-xs">
                             <span className="font-bold text-[#292018]">{activeCustomer.fullName}</span>
                             <span className="rounded-full bg-amber-100 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-900">
-                              Abono ${activeChargeDisplay.toFixed(2)} MXN{isDemoPesoMode ? ' · Demo $0.01' : ''}
+                              Abono ${activeCreditMxn.toFixed(2)} MXN{isDemoPesoMode ? ' · Demo $0.01' : ''}
                             </span>
                           </div>
                           {activeCustomer.numRef && (
@@ -691,9 +691,16 @@ export default function App() {
                         </div>
                       ) : (
                         <div className="mt-4 space-y-3 rounded-xl border border-[#D9C48C] bg-[#FFFBF0] p-4">
-                          <div className="flex items-baseline justify-between">
+                          <div className="flex items-baseline justify-between gap-2">
                             <span className="text-xs font-bold">{paymentType === 'half' ? 'Abono 50%' : 'Liquidar saldo'}</span>
-                            <span className="text-2xl font-extrabold text-[#EA580C]">${activeChargeDisplay.toFixed(2)} MXN</span>
+                            <div className="text-right">
+                              <span className="text-2xl font-extrabold text-[#EA580C]">${activeCreditMxn.toFixed(2)} MXN</span>
+                              {isDemoPesoMode && (
+                                <div className="mt-0.5 inline-block rounded-full bg-amber-100 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-900">
+                                  Demo $0.01
+                                </div>
+                              )}
+                            </div>
                           </div>
                           <div className="grid grid-cols-2 gap-1.5">
                             <button type="button" onClick={() => setPaymentType('full')} className={`cursor-pointer rounded-lg border py-1.5 text-xs font-bold ${paymentType === 'full' ? 'border-[#292018] bg-white' : 'border-[#D9C48C] text-[#786552]'}`}>
