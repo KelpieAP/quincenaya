@@ -448,7 +448,7 @@ export default function App() {
                 });
               }}
               peyMode={config?.peyMode}
-              videoUrl="https://youtu.be/yDz8IQB0sEc"
+              videoUrl="https://youtu.be/mBbYZ0C3nG8"
               githubRepoUrl={config?.githubRepoUrl}
               onAddCustomer={() => setShowAddCustomer(true)}
               onBatchCharge={() => void handleBatchCharge()}
