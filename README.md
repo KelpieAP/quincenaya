@@ -4,6 +4,28 @@ Libreta digital de fiado y abonos en quincena con **CoDi® Push y QR** vía **pe
 
 - **Demo en vivo:** https://quincenaya.onrender.com
 - **Video Demo (YouTube):** https://youtu.be/yDz8IQB0sEc
+
+<!-- HACKATON-CRITERIA-START -->
+## Guía rápida para el Jurado (5 Criterios Oficiales · Hackatón México 2026)
+
+> Cada fila enlaza al segundo exacto del video demo (`0:46`) y al archivo de código en este repositorio:
+
+| Criterio Oficial (Peso) | Segundo en Video | Qué demuestra | Evidencia en Código |
+| :--- | :---: | :--- | :--- |
+| **1. Uso de CoDi® y API de `pey` (30%)** | [`0:08` Generación QR](https://youtu.be/yDz8IQB0sEc?t=8) · [`0:17` Escaneo real](https://youtu.be/yDz8IQB0sEc?t=17) | Generación de QR CoDi® real en producción + escaneo en app bancaria | [server/peyClient.ts](server/peyClient.ts) |
+| **2. Impacto y relevancia (25%)** | [`0:00` Problema](https://youtu.be/yDz8IQB0sEc?t=0) · [`0:24` Ahorro 4.06%](https://youtu.be/yDz8IQB0sEc?t=24) | Tienditas y comercios de barrio digitalizan su libreta de fiado sin pagar comisiones | [README.md](README.md) |
+| **3. Experiencia y diseño (15%)** | [`0:08` Flujo UX](https://youtu.be/yDz8IQB0sEc?t=8) | Abono 50% o liquidación total en 1 clic, recordatorio por WhatsApp y recibo imprimible | [src/App.tsx](src/App.tsx) |
+| **4. Ejecución técnica (15%)** | [`0:24` Webhook e Idempotencia](https://youtu.be/yDz8IQB0sEc?t=24) | Cálculo de saldo pendiente en SQLite, webhook HMAC-SHA256 e historial de abonos en vivo | [server/index.ts](server/index.ts) · [server/db.ts](server/db.ts) |
+| **5. Originalidad (15%)** | [`0:00` Propuesta](https://youtu.be/yDz8IQB0sEc?t=0) · [`0:32` Ventajas](https://youtu.be/yDz8IQB0sEc?t=32) | Digitaliza el fiado tradicional de México uniendo WhatsApp + QR/Push CoDi® sin tarjetas | [src/App.tsx](src/App.tsx) |
+
+## Ventajas clave frente a otras propuestas
+
+- **Demo web en 1 clic (sin descargas ni APKs):** funciona directo en cualquier navegador móvil o de escritorio sin instalar apps.
+- **Código 100% abierto y auditable:** frontend + backend completos en GitHub con validación de tipos y build en producción.
+- **Uso multi-endpoint real de `pey`:** `POST /codi/qr` + `POST /codi/pn` (Push) + Standard Webhooks HMAC-SHA256.
+- **Cobros reales a `$0.01 MXN`:** modo jurado activo en producción para validar con cualquier app bancaria de México.
+<!-- HACKATON-CRITERIA-END -->
+
 > **Por qué nace:** En millones de carnicerías, papelerías y estéticas de México se anota en libreta de papel hasta la quincena. QuincenaYa digitaliza esa libreta, permite cobrar saldo total o abonos del 50% en 1 clic vía CoDi® y actualiza cada cuenta automáticamente.
 
 ---
