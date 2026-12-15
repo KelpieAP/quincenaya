@@ -327,7 +327,7 @@ export default function App() {
     return (
       <div className="notebook-paper min-h-screen px-4 py-6 text-[#292018]">
         {toast && (
-          <div className="fixed bottom-5 right-5 z-[80] pointer-events-auto rounded-xl border-2 border-[#292018] bg-white px-4 py-3 text-xs font-semibold shadow-lg">
+          <div role="status" aria-live="polite" className="fixed bottom-5 right-5 z-[80] pointer-events-auto rounded-xl border-2 border-[#292018] bg-white px-4 py-3 text-xs font-semibold shadow-lg">
             {toast.text}
           </div>
         )}
@@ -417,7 +417,7 @@ export default function App() {
       <div className="pointer-events-none fixed top-0 bottom-0 left-6 hidden w-0.5 bg-[#FCA5A5] md:block" />
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-[80] pointer-events-auto max-w-sm rounded-xl border-2 border-[#292018] bg-white px-4 py-3 text-xs font-semibold shadow-lg">
+        <div role="status" aria-live="polite" className="fixed bottom-5 right-5 z-[80] pointer-events-auto max-w-sm rounded-xl border-2 border-[#292018] bg-white px-4 py-3 text-xs font-semibold shadow-lg">
           <div className="flex items-center gap-2">
             <span className={`h-2 w-2 rounded-full ${toast.type === 'ok' ? 'bg-green-600' : 'bg-orange-600'}`} />
             <span>{toast.text}</span>
