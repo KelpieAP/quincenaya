@@ -1,5 +1,7 @@
 # QuincenaYa
 
+[![CI](https://github.com/KelpieAP/quincenaya/actions/workflows/ci.yml/badge.svg)](https://github.com/KelpieAP/quincenaya/actions/workflows/ci.yml)
+
 Libreta digital de fiado y abonos en quincena con **CoDi® Push y QR** vía **pey** a **$0.00 de comisión** para negocios de barrio en México.
 
 - **Demo en vivo:** https://quincenaya.onrender.com
