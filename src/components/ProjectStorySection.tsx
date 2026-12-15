@@ -23,7 +23,7 @@ export function ProjectStorySection({ githubRepoUrl, onOpenCodeModal }: ProjectS
           Digitalizar la confianza del barrio para que cobrar en quincena no dé pena ni trabajo.
         </h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-stone-600">
-          En millones de negocios de México el fiado de confianza sostiene las ventas semanales,
+          En miles de tienditas y comercios de barrio en México el fiado de confianza sostiene las ventas semanales,
           pero llevarlo en cuaderno de papel provoca olvidos, discusiones y cobranza incómoda por
           WhatsApp. Con <strong>QuincenaYa + CoDi® vía pey</strong>, cobrar un saldo o abono toma
           un clic y llega directo al banco a $0 comisión.
